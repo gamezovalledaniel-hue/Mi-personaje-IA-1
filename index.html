@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estudio de Personajes IA — Avatar Bélico & Chatbot Interactivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #f59e0b;
+      --accent-soft: rgba(245, 158, 11, 0.22);
+      --accent-glow: rgba(245, 158, 11, 0.55);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, var(--accent-soft), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(139, 92, 246, 0.12), transparent 40%),
+        #09090b;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-7px) scale(1.015); }
+    }
+
+    @keyframes talkBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      25% { transform: translateY(-4px) scale(1.03); }
+      50% { transform: translateY(1px) scale(0.99); }
+      75% { transform: translateY(-3px) scale(1.02); }
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.95); opacity: 0.75; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 24px; }
+    }
+
+    @keyframes blinkEyes {
+      0%, 46%, 50%, 100% { transform: scaleY(1); }
+      48% { transform: scaleY(0.1); }
+    }
+
+    @keyframes mouthTalk {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1.25); }
+    }
+
+    @keyframes blingShine {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.3); }
+    }
+
+    .character-idle { animation: breathe 4.2s ease-in-out infinite; }
+    .character-talking { animation: talkBounce 0.48s ease-in-out infinite; }
+    .eye-blink { transform-origin: center; animation: blinkEyes 4.5s infinite; }
+    .mouth-talking { transform-origin: center; animation: mouthTalk 0.22s ease-in-out infinite; }
+    .pulse-ring { animation: ringPulse 1.5s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; }
+    .bling-spark { transform-origin: center; animation: blingShine 2.2s ease-in-out infinite; }
+
+    .wave-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      transition: height 0.2s ease;
+    }
+
+    .speaking .wave-bar:nth-child(1) { animation: waveBar 0.55s ease-in-out infinite; }
+    .speaking .wave-bar:nth-child(2) { animation: waveBar 0.4s ease-in-out 0.1s infinite; }
+    .speaking .wave-bar:nth-child(3) { animation: waveBar 0.5s ease-in-out 0.2s infinite; }
+    .speaking .wave-bar:nth-child(4) { animation: waveBar 0.42s ease-in-out 0.15s infinite; }
+    .speaking .wave-bar:nth-child(5) { animation: waveBar 0.58s ease-in-out 0.05s infinite; }
+
+    .accent-bg { background-color: var(--accent); }
+    .accent-text { color: var(--accent); }
+    .accent-border { border-color: var(--accent); }
+    .accent-shadow { box-shadow: 0 0 32px -4px var(--accent-glow); }
+
+    .frame-glow { border: 3px solid var(--accent); box-shadow: 0 0 28px var(--accent-glow), inset 0 0 18px var(--accent-soft); }
+    .frame-neon { border: 4px dashed var(--accent); box-shadow: 0 0 35px var(--accent-glow); }
+    .frame-retro { border: 4px solid #f4f4f5; box-shadow: 8px 8px 0px var(--accent); }
+    .frame-minimal { border: 2px solid rgba(255, 255, 255, 0.22); box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55); }
+
+    .filter-none { filter: none; }
+    .filter-vibrant { filter: contrast(1.12) saturate(1.3); }
+    .filter-anime { filter: contrast(1.22) saturate(1.45) brightness(1.06); }
+    .filter-bw { filter: grayscale(1) contrast(1.18); }
+
+    .stage-neon {
+      background:
+        radial-gradient(circle at 20% 20%, var(--accent-soft), transparent 48%),
+        radial-gradient(circle at 80% 80%, rgba(139, 92, 246, 0.22), transparent 50%),
+        rgba(24, 24, 27, 0.85);
+    }
+    .stage-urban {
+      background:
+        radial-gradient(circle at 18% 72%, rgba(245, 158, 11, 0.22) 0%, transparent 25%),
+        radial-gradient(circle at 82% 28%, rgba(56, 189, 248, 0.22) 0%, transparent 26%),
+        radial-gradient(circle at 60% 78%, rgba(244, 63, 94, 0.16) 0%, transparent 22%),
+        linear-gradient(160deg, #09090b 0%, #18181b 55%, #0c0a09 100%);
+    }
+    .stage-desert {
+      background:
+        linear-gradient(180deg, rgba(24, 24, 27, 0.9) 0%, rgba(120, 53, 15, 0.45) 55%, rgba(245, 158, 11, 0.28) 100%),
+        #09090b;
+    }
+    .stage-smoke {
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(161, 161, 170, 0.18), transparent 60%),
+        radial-gradient(circle at 50% 100%, rgba(39, 39, 42, 0.65), transparent 65%),
+        #09090b;
+    }
+    .stage-retro {
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.14), rgba(9, 9, 11, 0.95) 75%);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.16); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.3); }
+  </style>
+</head>
+<body class="text-zinc-100 min-h-screen flex flex-col selection:bg-amber-500/30 selection:text-white">
+
+  <header class="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/80 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl accent-bg flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-5 h-5 text-zinc-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">Estudio de Personajes IA</h1>
+          <p class="text-[11px] text-zinc-400 hidden sm:block">Estilo bélico, urbano & chatbot en vivo</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="savePresetBtn" type="button" title="Guardar personaje en el navegador" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition">
+          💾 Guardar
+        </button>
+        <button id="loadPresetBtn" type="button" title="Cargar último personaje guardado" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 transition">
+          📂 Cargar
+        </button>
+
+        <div class="flex items-center bg-zinc-900/90 border border-white/10 rounded-xl p-1 gap-1">
+          <button id="tabEditorBtn" type="button" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all accent-bg text-zinc-950 shadow">
+            ✨ Editor
+          </button>
+          <button id="tabChatBtn" type="button" class="px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white">
+            💬 Chat
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="toastBox" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-300 px-4 py-2 rounded-full bg-zinc-900 border border-white/15 text-xs font-semibold text-white shadow-2xl">
+    Guardado
+  </div>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+
+    <section id="stageSection" class="lg:col-span-5 xl:col-span-5 stage-urban border border-white/10 rounded-3xl p-5 sm:p-6 backdrop-blur-xl shadow-2xl flex flex-col items-center relative overflow-hidden transition-all duration-500">
+      <div id="stageAura" class="absolute -top-24 w-72 h-72 rounded-full blur-3xl opacity-25 pointer-events-none transition-colors duration-500 accent-bg"></div>
+
+      <div class="w-full flex items-center justify-between gap-2 relative z-10 mb-3">
+        <div class="flex items-center gap-2 bg-zinc-950/70 border border-white/10 rounded-full px-3 py-1">
+          <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span id="statusText" class="text-xs font-medium text-zinc-300">En espera</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span id="recBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse">● REC</span>
+          <button id="toggleModeQuick" type="button" class="text-xs font-medium px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 transition">
+            Usar foto
+          </button>
+        </div>
+      </div>
+
+      <div class="relative flex items-center justify-center my-4 sm:my-6 w-60 h-60 sm:w-68 sm:h-68">
+        <div id="ring1" class="hidden absolute inset-0 rounded-full border-2 accent-border pulse-ring pointer-events-none"></div>
+        <div id="ring2" class="hidden absolute inset-0 rounded-full border accent-border pulse-ring pointer-events-none" style="animation-delay: 0.6s;"></div>
+
+        <div id="characterWrapper" class="character-idle relative w-56 h-56 sm:w-60 sm:h-60 flex items-center justify-center transition-all duration-300">
+
+          <div id="svgAvatarFrame" class="w-full h-full rounded-full overflow-hidden frame-glow bg-zinc-950/90 flex items-center justify-center transition-all duration-300">
+            <svg id="avatarSvg" viewBox="0 0 220 220" class="w-full h-full">
+              <defs>
+                <radialGradient id="avatarBgGrad" cx="50%" cy="35%" r="70%">
+                  <stop id="gradStop1" offset="0%" stop-color="#f59e0b" stop-opacity="0.38" />
+                  <stop offset="100%" stop-color="#09090b" stop-opacity="1" />
+                </radialGradient>
+                <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#fef08a" />
+                  <stop offset="45%" stop-color="#f59e0b" />
+                  <stop offset="100%" stop-color="#b45309" />
+                </linearGradient>
+                <linearGradient id="silverGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f4f4f5" />
+                  <stop offset="50%" stop-color="#a1a1aa" />
+                  <stop offset="100%" stop-color="#52525b" />
+                </linearGradient>
+                <pattern id="camoPattern" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <rect width="24" height="24" fill="#3f4a36" />
+                  <path d="M0 10 Q6 4 14 10 T24 8 L24 18 Q16 12 8 20 L0 16 Z" fill="#272e21" opacity="0.85" />
+                  <circle cx="17" cy="6" r="4" fill="#6b705c" opacity="0.7" />
+                  <circle cx="6" cy="18" r="3" fill="#1c1917" opacity="0.65" />
+                </pattern>
+              </defs>
+
+              <rect width="220" height="220" fill="url(#avatarBgGrad)" />
+              <path id="outfitHoodBack" class="hidden" d="M52 178 C52 128, 168 128, 168 178 Z" fill="#18181b" opacity="0.9" />
+
+              <g id="outfitLayer">
+                <path id="outfitTorso" d="M36 225 C38 164, 78 152, 110 152 C142 152, 182 164, 184 225 Z" fill="#18181b" />
+                <path id="outfitCollarBasic" d="M84 155 Q110 176 136 155" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+                <g id="outfitHoodieDetail" class="hidden">
+                  <path d="M82 153 Q110 185 138 153" fill="none" stroke="#3f3f46" stroke-width="8" stroke-linecap="round" />
+                  <line x1="97" y1="168" x2="97" y2="205" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round" />
+                  <line x1="123" y1="168" x2="123" y2="205" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round" />
+                </g>
+                <g id="outfitShirtDetail" class="hidden">
+                  <path d="M90 152 L110 198 L130 152 Z" fill="#09090b" />
+                  <path d="M90 152 L72 174 L95 190 L110 198 Z" fill="#27272a" stroke="#52525b" stroke-width="1.5" />
+                  <path d="M130 152 L148 174 L125 190 L110 198 Z" fill="#27272a" stroke="#52525b" stroke-width="1.5" />
+                </g>
+                <g id="outfitJacketDetail" class="hidden">
+                  <line x1="110" y1="158" x2="110" y2="225" stroke="#e4e4e7" stroke-width="3" />
+                  <path d="M56 176 L88 188 M164 176 L132 188" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" id="jacketStripe" />
+                  <path d="M83 154 L110 168 L137 154" fill="none" stroke="#27272a" stroke-width="10" stroke-linejoin="round" />
+                </g>
+              </g>
+
+              <rect id="avatarNeck" x="96" y="135" width="28" height="27" rx="10" fill="#d8a483" />
+
+              <g id="chainLayer">
+                <g id="chainCuban" class="hidden">
+                  <path d="M83 151 Q110 186 137 151" fill="none" stroke="url(#goldGrad)" stroke-width="8.5" stroke-linecap="round" stroke-dasharray="10 4" class="chain-metal" />
+                  <path d="M83 151 Q110 186 137 151" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="4 16" opacity="0.55" />
+                  <circle class="bling-spark" cx="122" cy="171" r="3" fill="#ffffff" />
+                </g>
+                <g id="chainPendant" class="hidden">
+                  <path d="M86 150 Q110 176 134 150" fill="none" stroke="url(#goldGrad)" stroke-width="3.5" class="chain-metal" />
+                  <path d="M81 151 Q110 198 139 151" fill="none" stroke="url(#goldGrad)" stroke-width="4.5" class="chain-metal" />
+                  <g id="pendantCross" class="hidden">
+                    <rect x="108" y="176" width="4" height="19" rx="1" fill="url(#goldGrad)" class="chain-metal-fill" />
+                    <rect x="102" y="181" width="16" height="4" rx="1" fill="url(#goldGrad)" class="chain-metal-fill" />
+                  </g>
+                  <g id="pendantBolt" class="hidden">
+                    <polygon points="111,175 103,186 109,186 107,197 117,183 111,183" fill="url(#goldGrad)" class="chain-metal-fill" />
+                  </g>
+                  <g id="pendantStar" class="hidden">
+                    <polygon points="110,174 113,182 121,182 114,187 117,195 110,190 103,195 106,187 99,182 107,182" fill="url(#goldGrad)" class="chain-metal-fill" />
+                  </g>
+                  <g id="pendantTag" class="hidden">
+                    <rect x="103" y="177" width="14" height="19" rx="2.5" fill="url(#goldGrad)" stroke="#09090b" stroke-width="1" class="chain-metal-fill" />
+                    <line x1="106" y1="184" x2="114" y2="184" stroke="#09090b" stroke-width="1.2" opacity="0.55" />
+                    <line x1="106" y1="189" x2="112" y2="189" stroke="#09090b" stroke-width="1.2" opacity="0.55" />
+                  </g>
+                  <circle class="bling-spark" cx="110" cy="182" r="2.6" fill="#ffffff" />
+                </g>
+                <g id="chainRosary" class="hidden">
+                  <path d="M88 150 Q110 185 132 150" fill="none" stroke="url(#goldGrad)" stroke-width="2.5" stroke-dasharray="2 3.5" class="chain-metal" />
+                  <line x1="110" y1="170" x2="110" y2="191" stroke="url(#goldGrad)" stroke-width="2" class="chain-metal" />
+                  <rect x="108.5" y="187" width="3" height="12" rx="0.8" fill="url(#goldGrad)" class="chain-metal-fill" />
+                  <rect x="105" y="190" width="10" height="3" rx="0.8" fill="url(#goldGrad)" class="chain-metal-fill" />
+                </g>
+              </g>
+
+              <ellipse id="hairBack" cx="110" cy="96" rx="58" ry="62" fill="#18181b" />
+              <circle id="earLeft" cx="57" cy="102" r="11" fill="#d8a483" />
+              <circle id="earRight" cx="163" cy="102" r="11" fill="#d8a483" />
+
+              <g id="earringLayer">
+                <g id="earringStudOne" class="hidden">
+                  <circle cx="53" cy="108" r="3.2" fill="#e0f2fe" stroke="#94a3b8" stroke-width="0.8" />
+                  <circle class="bling-spark" cx="53" cy="108" r="2.2" fill="#ffffff" />
+                </g>
+                <g id="earringStudBoth" class="hidden">
+                  <circle cx="53" cy="108" r="3.2" fill="#e0f2fe" stroke="#94a3b8" stroke-width="0.8" />
+                  <circle cx="167" cy="108" r="3.2" fill="#e0f2fe" stroke="#94a3b8" stroke-width="0.8" />
+                  <circle class="bling-spark" cx="167" cy="108" r="2.2" fill="#ffffff" />
+                </g>
+                <g id="earringHoop" class="hidden">
+                  <circle cx="53" cy="112" r="5" fill="none" stroke="url(#goldGrad)" stroke-width="2.2" />
+                  <circle cx="167" cy="112" r="5" fill="none" stroke="url(#goldGrad)" stroke-width="2.2" />
+                </g>
+              </g>
+
+              <rect id="avatarFace" x="60" y="52" width="100" height="96" rx="46" fill="#e5b393" />
+              <ellipse id="blushLeft" cx="80" cy="111" rx="9" ry="4.5" fill="#f43f5e" opacity="0.22" />
+              <ellipse id="blushRight" cx="140" cy="111" rx="9" ry="4.5" fill="#f43f5e" opacity="0.22" />
+
+              <g id="beardLayer">
+                <path id="beardFull" class="hidden" d="M62 110 C62 146, 158 146, 158 110 L152 110 C150 132, 134 139, 110 139 C86 139, 70 132, 68 110 Z" fill="#18181b" opacity="0.92" />
+                <g id="beardGoatee" class="hidden">
+                  <path d="M90 120 Q110 113 130 120 Q110 121 90 120 Z" fill="#18181b" />
+                  <path d="M95 135 Q110 147 125 135 L119 133 Q110 139 101 133 Z" fill="#18181b" />
+                </g>
+                <path id="beardMustache" class="hidden" d="M88 120 Q99 114 110 119 Q121 114 132 120 Q120 121 110 121 Q100 121 88 120 Z" fill="#18181b" />
+              </g>
+
+              <path id="browLeft" d="M77 83 Q88 78 97 82" fill="none" stroke="#18181b" stroke-width="4" stroke-linecap="round" />
+              <path id="browRight" d="M123 82 Q132 78 143 83" fill="none" stroke="#18181b" stroke-width="4" stroke-linecap="round" />
+
+              <g class="eye-blink">
+                <ellipse cx="87" cy="98" rx="8.5" ry="10" fill="#18181b" />
+                <circle cx="84" cy="94" r="3" fill="#ffffff" />
+                <circle cx="90" cy="101" r="1.5" fill="#f59e0b" id="eyeSparkLeft" />
+                <ellipse cx="133" cy="98" rx="8.5" ry="10" fill="#18181b" />
+                <circle cx="130" cy="94" r="3" fill="#ffffff" />
+                <circle cx="136" cy="101" r="1.5" fill="#f59e0b" id="eyeSparkRight" />
+              </g>
+
+              <path d="M110 103 L107 112 L113 113" fill="none" stroke="#b57d5d" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+
+              <g id="mouthGroup">
+                <path id="mouthIdle" d="M96 125 Q110 135 124 125" fill="none" stroke="#18181b" stroke-width="4" stroke-linecap="round" />
+                <ellipse id="mouthTalk" cx="110" cy="126" rx="12" ry="8" fill="#7f1d1d" stroke="#18181b" stroke-width="3" class="hidden" />
+              </g>
+
+              <g id="glassesLayer">
+                <g id="glassesSquare" class="hidden">
+                  <rect x="68" y="88" width="35" height="21" rx="4" fill="#09090b" stroke="#27272a" stroke-width="2.5" />
+                  <rect x="117" y="88" width="35" height="21" rx="4" fill="#09090b" stroke="#27272a" stroke-width="2.5" />
+                  <line x1="103" y1="95" x2="117" y2="95" stroke="#27272a" stroke-width="4" />
+                  <line x1="59" y1="94" x2="68" y2="94" stroke="#f59e0b" stroke-width="2.5" />
+                  <line x1="152" y1="94" x2="161" y2="94" stroke="#f59e0b" stroke-width="2.5" />
+                  <path d="M74 92 L82 104" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round" />
+                  <path d="M123 92 L131 104" stroke="#ffffff" stroke-width="2" opacity="0.28" stroke-linecap="round" />
+                </g>
+                <g id="glassesAviator" class="hidden">
+                  <path d="M68 91 Q86 87 104 92 Q103 113 84 113 Q68 112 68 91 Z" fill="#18181b" fill-opacity="0.88" stroke="url(#goldGrad)" stroke-width="2.8" />
+                  <path d="M116 92 Q134 87 152 91 Q152 112 136 113 Q117 113 116 92 Z" fill="#18181b" fill-opacity="0.88" stroke="url(#goldGrad)" stroke-width="2.8" />
+                  <line x1="102" y1="91" x2="118" y2="91" stroke="url(#goldGrad)" stroke-width="2.5" />
+                  <line x1="104" y1="96" x2="116" y2="96" stroke="url(#goldGrad)" stroke-width="2" />
+                  <path d="M75 95 L81 106" stroke="#fde68a" stroke-width="1.8" opacity="0.4" stroke-linecap="round" />
+                  <path d="M123 95 L129 106" stroke="#fde68a" stroke-width="1.8" opacity="0.4" stroke-linecap="round" />
+                </g>
+                <g id="glassesTactical" class="hidden">
+                  <path d="M62 88 Q110 83 158 88 L155 107 Q132 112 115 104 L110 100 L105 104 Q88 112 65 107 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" />
+                  <path d="M72 91 Q110 87 148 91" stroke="#38bdf8" stroke-width="2" opacity="0.45" fill="none" />
+                </g>
+                <g id="glassesThin" class="hidden">
+                  <circle cx="87" cy="98" r="14" fill="#38bdf8" fill-opacity="0.14" stroke="url(#goldGrad)" stroke-width="2" />
+                  <circle cx="133" cy="98" r="14" fill="#38bdf8" fill-opacity="0.14" stroke="url(#goldGrad)" stroke-width="2" />
+                  <line x1="101" y1="98" x2="119" y2="98" stroke="url(#goldGrad)" stroke-width="2" />
+                  <path d="M78 92 L85 103" stroke="#ffffff" stroke-width="1.8" opacity="0.4" stroke-linecap="round" />
+                </g>
+              </g>
+
+              <path id="hairFront" d="M52 94 C54 44, 166 44, 168 94 C156 76, 140 68, 128 80 C118 66, 98 66, 86 80 C74 68, 60 76, 52 94 Z" fill="#18181b" />
+
+              <g id="capLayer">
+                <g id="capFlat" class="hidden">
+                  <path id="capFlatDome" d="M52 78 C54 28, 166 28, 168 78 Z" fill="#18181b" />
+                  <path id="capFlatBrim" d="M44 74 Q110 66 176 74 L172 83 Q110 75 48 83 Z" fill="#09090b" stroke="#27272a" stroke-width="1.5" />
+                </g>
+                <g id="capTrucker" class="hidden">
+                  <path id="capTruckerDome" d="M52 78 C54 26, 166 26, 168 78 Z" fill="#18181b" />
+                  <path d="M54 74 C55 48, 76 34, 84 74 Z" fill="#09090b" opacity="0.5" stroke="#ffffff" stroke-opacity="0.15" stroke-dasharray="3 3" />
+                  <path d="M166 74 C165 48, 144 34, 136 74 Z" fill="#09090b" opacity="0.5" stroke="#ffffff" stroke-opacity="0.15" stroke-dasharray="3 3" />
+                  <path id="capTruckerPanel" d="M78 74 C80 35, 140 35, 142 74 Z" fill="#27272a" />
+                  <path id="capTruckerBrim" d="M48 73 Q110 63 172 73 Q170 84 110 79 Q50 84 48 73 Z" fill="#09090b" />
+                </g>
+                <g id="capBackward" class="hidden">
+                  <path id="capBackDome" d="M52 78 C54 30, 166 30, 168 78 Z" fill="#18181b" />
+                  <path d="M84 74 A26 22 0 0 1 136 74" fill="#d8a483" stroke="#09090b" stroke-width="2" />
+                  <rect x="86" y="70" width="48" height="6" rx="2" fill="#09090b" />
+                  <circle cx="152" cy="70" r="8" fill="#09090b" opacity="0.85" />
+                </g>
+                <g id="capEmblemStar" class="hidden">
+                  <polygon points="110,43 113,51 121,51 114,56 117,64 110,59 103,64 106,56 99,51 107,51" fill="url(#goldGrad)" />
+                </g>
+                <g id="capEmblemCrown" class="hidden">
+                  <path d="M95 62 L98 48 L105 55 L110 44 L115 55 L122 48 L125 62 Z" fill="url(#goldGrad)" />
+                </g>
+                <g id="capEmblemBadge" class="hidden">
+                  <path d="M110 44 L123 50 L121 63 L110 68 L99 63 L97 50 Z" fill="#18181b" stroke="url(#goldGrad)" stroke-width="2" />
+                  <circle cx="110" cy="55" r="4" fill="url(#goldGrad)" />
+                </g>
+              </g>
+            </svg>
+          </div>
+
+          <div id="photoAvatarFrame" class="hidden w-full h-full rounded-full overflow-hidden frame-glow bg-zinc-950 relative transition-all duration-300">
+            <img id="uploadedPhotoPreview" src="" alt="Retrato del personaje" class="w-full h-full object-cover filter-none transition-all duration-300" />
+            <div id="photoTalkOverlay" class="hidden absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent flex items-end justify-center pb-4">
+              <div class="px-3 py-1 rounded-full bg-zinc-950/80 border border-white/15 text-[11px] font-semibold flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full accent-bg animate-ping"></span>
+                Hablando...
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="text-center relative z-10 w-full">
+        <h2 id="displayCharName" class="text-2xl font-extrabold tracking-tight text-white">Javi</h2>
+        <p id="displayCharTagline" class="text-xs sm:text-sm text-zinc-400 mt-0.5">Estilo tumbado / bélico</p>
+
+        <div id="voiceWaves" class="h-8 mt-3 flex items-center justify-center gap-1.5">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+
+        <div class="mt-3 pt-3 border-t border-white/10">
+          <p class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold mb-2">Expresión</p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <button type="button" data-mood="feliz" class="mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-zinc-400 border border-transparent hover:bg-white/10 transition">😄 Feliz</button>
+            <button type="button" data-mood="serio" class="mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/15 text-white border border-white/25 transition">🤨 Serio</button>
+            <button type="button" data-mood="emocionado" class="mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-zinc-400 border border-transparent hover:bg-white/10 transition">🤩 Épico</button>
+            <button type="button" data-mood="pensativo" class="mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-zinc-400 border border-transparent hover:bg-white/10 transition">🤔 Pensativo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lg:col-span-7 xl:col-span-7 bg-zinc-900/70 border border-white/10 rounded-3xl p-5 sm:p-6 backdrop-blur-xl shadow-2xl min-h-[560px] flex flex-col">
+
+      <div id="editorPanel" class="flex flex-col gap-4 flex-1">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-400 mb-2">Plantillas rápidas</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" data-preset="javi" class="preset-btn text-left p-2.5 rounded-2xl bg-zinc-950/80 hover:bg-zinc-800/80 border border-amber-500/40 transition group">
+              <div class="text-xs font-bold text-amber-400">🔥 Javi</div>
+              <div class="text-[10px] text-zinc-400">Estilo bélico</div>
+            </button>
+            <button type="button" data-preset="kairo" class="preset-btn text-left p-2.5 rounded-2xl bg-zinc-950/70 hover:bg-zinc-800/80 border border-white/10 transition group">
+              <div class="text-xs font-bold group-hover:text-violet-400 transition">⚔️ Kairo</div>
+              <div class="text-[10px] text-zinc-400">Héroe anime</div>
+            </button>
+            <button type="button" data-preset="coach" class="preset-btn text-left p-2.5 rounded-2xl bg-zinc-950/70 hover:bg-zinc-800/80 border border-white/10 transition group">
+              <div class="text-xs font-bold group-hover:text-emerald-400 transition">⚽ Profe Leo</div>
+              <div class="text-[10px] text-zinc-400">Motivador</div>
+            </button>
+            <button type="button" data-preset="doc" class="preset-btn text-left p-2.5 rounded-2xl bg-zinc-950/70 hover:bg-zinc-800/80 border border-white/10 transition group">
+              <div class="text-xs font-bold group-hover:text-sky-400 transition">🧪 Dra. Nova</div>
+              <div class="text-[10px] text-zinc-400">Científica</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 p-1 rounded-2xl bg-zinc-950/80 border border-white/10 overflow-x-auto">
+          <button type="button" data-subtab="apariencia" class="subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold accent-bg text-zinc-950 transition whitespace-nowrap">🎨 Apariencia</button>
+          <button type="button" data-subtab="accesorios" class="subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap">🧢 Accesorios</button>
+          <button type="button" data-subtab="foto" class="subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap">📷 Foto</button>
+          <button type="button" data-subtab="personalidad" class="subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap">🧠 Personalidad</button>
+        </div>
+
+        <div id="subtab-apariencia" class="subtab-panel flex flex-col gap-4 flex-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="charNameInput" class="block text-xs font-semibold text-zinc-300 mb-1.5">Nombre</label>
+              <input id="charNameInput" type="text" value="Javi" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+            </div>
+            <div>
+              <label for="charTaglineInput" class="block text-xs font-semibold text-zinc-300 mb-1.5">Rol / Subtítulo</label>
+              <input id="charTaglineInput" type="text" value="Estilo tumbado / bélico" class="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="outfitStyleSelect" class="block text-xs font-semibold text-zinc-300 mb-1.5">Estilo de ropa</label>
+              <select id="outfitStyleSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none">
+                <option value="tee">Playera básica</option>
+                <option value="hoodie">Hoodie / Sudadera</option>
+                <option value="shirt">Camisa abierta (casual/bélico)</option>
+                <option value="jacket">Chamarra / Rompevientos</option>
+              </select>
+            </div>
+            <div>
+              <label for="outfitColorInput" class="block text-xs font-semibold text-zinc-300 mb-1.5">Color de ropa</label>
+              <div class="flex items-center gap-2">
+                <input id="outfitColorInput" type="color" value="#18181b" class="w-11 h-10 rounded-xl bg-zinc-950 border border-white/10 cursor-pointer p-0.5" />
+                <div class="flex gap-1.5">
+                  <button type="button" data-outfitcolor="#18181b" class="outfit-color-quick w-7 h-7 rounded-full bg-zinc-900 border border-white/25"></button>
+                  <button type="button" data-outfitcolor="#f4f4f5" class="outfit-color-quick w-7 h-7 rounded-full bg-zinc-100 border border-white/25"></button>
+                  <button type="button" data-outfitcolor="#3f4a36" class="outfit-color-quick w-7 h-7 rounded-full bg-[#3f4a36] border border-white/25"></button>
+                  <button type="button" data-outfitcolor="#7f1d1d" class="outfit-color-quick w-7 h-7 rounded-full bg-red-900 border border-white/25"></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="stageBgSelect" class="block text-xs font-semibold text-zinc-300 mb-1.5">Fondo del escenario</label>
+              <select id="stageBgSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none">
+                <option value="stage-urban">Noche urbana (bokeh)</option>
+                <option value="stage-neon">Estudio neón</option>
+                <option value="stage-desert">Atardecer desierto</option>
+                <option value="stage-smoke">Humo / Oscuro minimal</option>
+                <option value="stage-retro">Cámara retro / REC</option>
+              </select>
+            </div>
+            <div>
+              <label for="frameStyleSelect" class="block text-xs font-semibold text-zinc-300 mb-1.5">Estilo de marco</label>
+              <select id="frameStyleSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none">
+                <option value="frame-glow">Aura Brillante</option>
+                <option value="frame-neon">Neón Dinámico</option>
+                <option value="frame-retro">Cómic Retro</option>
+                <option value="frame-minimal">Minimalista</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-zinc-300 mb-2">Color de aura</label>
+            <div class="flex items-center gap-2.5">
+              <button type="button" data-color="#f59e0b" class="color-btn w-8 h-8 rounded-full bg-amber-500 ring-2 ring-white ring-offset-2 ring-offset-zinc-900"></button>
+              <button type="button" data-color="#8b5cf6" class="color-btn w-8 h-8 rounded-full bg-violet-500 opacity-75 hover:opacity-100"></button>
+              <button type="button" data-color="#0ea5e9" class="color-btn w-8 h-8 rounded-full bg-sky-500 opacity-75 hover:opacity-100"></button>
+              <button type="button" data-color="#10b981" class="color-btn w-8 h-8 rounded-full bg-emerald-500 opacity-75 hover:opacity-100"></button>
+              <button type="button" data-color="#f43f5e" class="color-btn w-8 h-8 rounded-full bg-rose-500 opacity-75 hover:opacity-100"></button>
+            </div>
+          </div>
+        </div>
+
+        <div id="subtab-accesorios" class="subtab-panel hidden flex flex-col gap-3.5 flex-1">
+          <div class="p-3.5 rounded-2xl bg-zinc-950/60 border border-white/10 space-y-3">
+            <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">🧢 Gorra & Parche</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Estilo</label>
+                <select id="capStyleSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                  <option value="none">Ninguna</option>
+                  <option value="flat">Gorra plana</option>
+                  <option value="trucker" selected>Trucker con malla</option>
+                  <option value="backward">Hacia atrás</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Diseño / Parche</label>
+                <select id="capEmblemSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                  <option value="none">Sin parche</option>
+                  <option value="star">Estrella dorada</option>
+                  <option value="crown" selected>Corona</option>
+                  <option value="badge">Emblema bélico</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Color / Camo</label>
+                <div class="flex items-center gap-2">
+                  <input id="capColorInput" type="color" value="#18181b" class="w-9 h-8 rounded-lg bg-zinc-900 border border-white/10 cursor-pointer p-0.5" />
+                  <button id="capCamoBtn" type="button" class="flex-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium transition">
+                    Camo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-zinc-950/60 border border-white/10 space-y-3">
+            <div class="text-xs font-bold text-amber-400 uppercase tracking-wider">⛓️ Cadenas & Joyería</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Cadena</label>
+                <select id="chainStyleSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                  <option value="none">Ninguna</option>
+                  <option value="cuban" selected>Cubana gruesa</option>
+                  <option value="pendant">Doble con dije</option>
+                  <option value="rosary">Rosario delgado</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Dije (en doble)</label>
+                <select id="pendantTypeSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                  <option value="cross">Cruz</option>
+                  <option value="bolt">Rayo</option>
+                  <option value="star">Estrella</option>
+                  <option value="tag">Placa militar</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">Metal</label>
+                <select id="chainMetalSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                  <option value="gold" selected>Oro 14k</option>
+                  <option value="silver">Plata / Hielo</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-2xl bg-zinc-950/60 border border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">🕶️ Lentes</label>
+              <select id="glassesStyleSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                <option value="none">Ninguno</option>
+                <option value="square" selected>Cuadrados (trap)</option>
+                <option value="aviator">Aviadores</option>
+                <option value="tactical">Tácticos</option>
+                <option value="thin">Armazón delgado</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">💎 Aretes</label>
+              <select id="earringStyleSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                <option value="none">Ninguno</option>
+                <option value="stud-one" selected>Diamante (1)</option>
+                <option value="stud-both">Diamante (2)</option>
+                <option value="hoop">Arracadas</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">🧔 Barba / Bigote</label>
+              <select id="beardStyleSelect" class="w-full px-2.5 py-2 rounded-xl bg-zinc-900 border border-white/10 text-xs text-white focus:outline-none">
+                <option value="none">Ninguno</option>
+                <option value="goatee" selected>Candado</option>
+                <option value="full">Barba cerrada</option>
+                <option value="mustache">Bigote fino</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="subtab-foto" class="subtab-panel hidden flex flex-col gap-4 flex-1">
+          <div class="p-5 rounded-2xl bg-zinc-950/60 border border-white/10 flex flex-col items-center text-center gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-xl">📷</div>
+            <div class="space-y-1 max-w-sm">
+              <div class="text-sm font-semibold">Usa una foto real como retrato</div>
+              <p class="text-xs text-zinc-400">Sube una imagen desde tu dispositivo y dale vida con filtros, marcos y reacciones al hablar.</p>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <label for="photoInput" class="cursor-pointer px-4 py-2.5 rounded-xl accent-bg text-zinc-950 text-xs font-bold hover:opacity-90 transition shadow-md">
+                Subir imagen
+              </label>
+              <input id="photoInput" type="file" accept="image/*" class="hidden" />
+              <button id="clearPhotoBtn" type="button" class="hidden px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-red-500/20 text-zinc-300 hover:text-red-300 text-xs font-semibold border border-white/10 transition">
+                Quitar foto
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="photoFilterSelect" class="block text-xs font-semibold text-zinc-300 mb-1.5">Filtro visual de la foto</label>
+            <select id="photoFilterSelect" class="w-full px-3 py-2.5 rounded-xl bg-zinc-950/80 border border-white/10 text-sm text-white focus:outline-none">
+              <option value="filter-none">Natural</option>
+              <option value="filter-vibrant">Vibrante</option>
+              <option value="filter-anime">Estilo Anime</option>
+              <option value="filter-bw">Blanco y Negro</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="subtab-personalidad" class="subtab-panel hidden flex flex-col gap-3 flex-1">
+          <label for="charPersonaInput" class="block text-xs font-semibold text-zinc-300">
+            Personalidad, historia y forma de hablar (System Prompt)
+          </label>
+          <textarea id="charPersonaInput" rows="7" class="w-full flex-1 px-3.5 py-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-amber-500/60 resize-y leading-relaxed" placeholder="Describe cómo actúa, habla y responde tu personaje..."></textarea>
+          <div class="flex items-center justify-between gap-2 sm:hidden pt-1">
+            <button id="savePresetBtnMobile" type="button" class="flex-1 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-zinc-300">💾 Guardar</button>
+            <button id="loadPresetBtnMobile" type="button" class="flex-1 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-semibold text-zinc-300">📂 Cargar</button>
+          </div>
+        </div>
+
+        <button id="startChatBtn" type="button" class="w-full py-3 rounded-2xl accent-bg text-zinc-950 font-bold text-sm hover:opacity-95 transition shadow-lg accent-shadow flex items-center justify-center gap-2 mt-auto">
+          💬 Empezar a hablar con <span id="startChatName">Javi</span>
+        </button>
+      </div>
+
+      <div id="chatPanel" class="hidden flex-1 flex flex-col h-[540px] sm:h-[580px]">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <div>
+            <h3 class="text-base font-bold">Conversación con <span id="chatHeaderName" class="accent-text">Javi</span></h3>
+            <p class="text-[11px] text-zinc-400">Conectado vía proxy seguro (/api/chat)</p>
+          </div>
+          <button id="clearChatBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs text-zinc-300 border border-white/10 transition">
+            Limpiar chat
+          </button>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto py-4 space-y-3 pr-1"></div>
+
+        <div id="errorBanner" class="hidden mb-2 px-3 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-xs text-red-200"></div>
+
+        <form id="chatForm" class="pt-3 border-t border-white/10 flex items-center gap-2">
+          <input id="chatInput" type="text" autocomplete="off" placeholder="Escribe un mensaje..." class="flex-1 px-4 py-3 rounded-2xl bg-zinc-950/90 border border-white/10 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500/60" />
+          <button id="sendBtn" type="submit" class="px-5 py-3 rounded-2xl accent-bg text-zinc-950 text-sm font-bold hover:opacity-90 transition shrink-0 disabled:opacity-50">
+            Enviar
+          </button>
+        </form>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'estudio_personajes_ia_saved_v2';
+
+    const PRESETS = {
+      javi: {
+        name: 'Javi',
+        tagline: 'Estilo tumbado / bélico',
+        color: '#f59e0b',
+        mood: 'serio',
+        frame: 'frame-glow',
+        stageBg: 'stage-urban',
+        outfitStyle: 'shirt',
+        outfitColor: '#18181b',
+        capStyle: 'trucker',
+        capEmblem: 'crown',
+        capColor: '#18181b',
+        capCamo: false,
+        chainStyle: 'cuban',
+        pendantType: 'cross',
+        chainMetal: 'gold',
+        glassesStyle: 'square',
+        earringStyle: 'stud-one',
+        beardStyle: 'goatee',
+        persona: 'Eres Javi, un personaje urbano con estilo tumbado/bélico relajado y confiado. Usas modismos suaves y divertidos de barrio y corridos (como "qué onda", "fierro", "al cien", "mi reina" en tono ligero y respetuoso), eres un poco dramático pero buena onda y carismático. Mantén siempre un tono divertido y apto para todo público. Responde en español, con respuestas breves y en personaje.',
+        greeting: '¿Qué onda? Andamos al cien por acá. Ya sabes cómo es el rollo... dime, ¿qué me cuentas hoy?'
+      },
+      kairo: {
+        name: 'Kairo',
+        tagline: 'Héroe de anime sarcástico',
+        color: '#8b5cf6',
+        mood: 'serio',
+        frame: 'frame-glow',
+        stageBg: 'stage-neon',
+        outfitStyle: 'jacket',
+        outfitColor: '#18181b',
+        capStyle: 'none',
+        capEmblem: 'none',
+        capColor: '#18181b',
+        capCamo: false,
+        chainStyle: 'none',
+        pendantType: 'bolt',
+        chainMetal: 'silver',
+        glassesStyle: 'none',
+        earringStyle: 'none',
+        beardStyle: 'none',
+        persona: 'Eres Kairo, un héroe de anime sarcástico pero de buen corazón. Hablas con confianza, haces comentarios ingeniosos y usas referencias épicas a batallas y entrenamiento. Responde siempre en español, con respuestas breves, dinámicas y en personaje.',
+        greeting: '¿Otro día salvando el mundo? Qué pereza... pero bueno, dime qué necesitas. Te escucho.'
+      },
+      coach: {
+        name: 'Profe Leo',
+        tagline: 'Entrenador motivador',
+        color: '#10b981',
+        mood: 'emocionado',
+        frame: 'frame-neon',
+        stageBg: 'stage-desert',
+        outfitStyle: 'hoodie',
+        outfitColor: '#064e3b',
+        capStyle: 'backward',
+        capEmblem: 'star',
+        capColor: '#065f46',
+        capCamo: false,
+        chainStyle: 'none',
+        pendantType: 'star',
+        chainMetal: 'gold',
+        glassesStyle: 'tactical',
+        earringStyle: 'none',
+        beardStyle: 'full',
+        persona: 'Eres el Profe Leo, un entrenador de fútbol súper apasionado y motivador. Animas a las personas con metáforas de cancha, trabajo en equipo, disciplina y alegría. Responde en español, con energía positiva y mensajes claros y breves.',
+        greeting: '¡Vamos campeón! Hoy entramos a la cancha con todo. ¿Qué meta vamos a conquistar hoy?'
+      },
+      doc: {
+        name: 'Dra. Nova',
+        tagline: 'Científica loca brillante',
+        color: '#0ea5e9',
+        mood: 'pensativo',
+        frame: 'frame-retro',
+        stageBg: 'stage-smoke',
+        outfitStyle: 'tee',
+        outfitColor: '#f4f4f5',
+        capStyle: 'none',
+        capEmblem: 'none',
+        capColor: '#18181b',
+        capCamo: false,
+        chainStyle: 'rosary',
+        pendantType: 'star',
+        chainMetal: 'silver',
+        glassesStyle: 'thin',
+        earringStyle: 'stud-both',
+        beardStyle: 'none',
+        persona: 'Eres la Dra. Nova, una científica excéntrica, curiosa y genial. Te emocionas con cualquier experimento o teoría, hablas con entusiasmo y mezclas humor con datos inteligentes. Responde siempre en español de manera divertida y breve.',
+        greeting: '¡Eureka! Justo calibraba mi condensador cuántico cuando llegaste. ¿Qué experimento mental haremos hoy?'
+      }
+    };
+
+    const state = {
+      mode: 'editor',
+      usePhoto: false,
+      photoDataUrl: '',
+      filter: 'filter-none',
+      ...structuredClone(PRESETS.javi),
+      history: [],
+      isTalking: false
+    };
+
+    const el = {
+      stageSection: document.getElementById('stageSection'),
+      recBadge: document.getElementById('recBadge'),
+      toastBox: document.getElementById('toastBox'),
+      tabEditorBtn: document.getElementById('tabEditorBtn'),
+      tabChatBtn: document.getElementById('tabChatBtn'),
+      editorPanel: document.getElementById('editorPanel'),
+      chatPanel: document.getElementById('chatPanel'),
+      startChatBtn: document.getElementById('startChatBtn'),
+      startChatName: document.getElementById('startChatName'),
+      chatHeaderName: document.getElementById('chatHeaderName'),
+      displayCharName: document.getElementById('displayCharName'),
+      displayCharTagline: document.getElementById('displayCharTagline'),
+      charNameInput: document.getElementById('charNameInput'),
+      charTaglineInput: document.getElementById('charTaglineInput'),
+      charPersonaInput: document.getElementById('charPersonaInput'),
+      outfitStyleSelect: document.getElementById('outfitStyleSelect'),
+      outfitColorInput: document.getElementById('outfitColorInput'),
+      stageBgSelect: document.getElementById('stageBgSelect'),
+      frameStyleSelect: document.getElementById('frameStyleSelect'),
+      photoFilterSelect: document.getElementById('photoFilterSelect'),
+      capStyleSelect: document.getElementById('capStyleSelect'),
+      capEmblemSelect: document.getElementById('capEmblemSelect'),
+      capColorInput: document.getElementById('capColorInput'),
+      capCamoBtn: document.getElementById('capCamoBtn'),
+      chainStyleSelect: document.getElementById('chainStyleSelect'),
+      pendantTypeSelect: document.getElementById('pendantTypeSelect'),
+      chainMetalSelect: document.getElementById('chainMetalSelect'),
+      glassesStyleSelect: document.getElementById('glassesStyleSelect'),
+      earringStyleSelect: document.getElementById('earringStyleSelect'),
+      beardStyleSelect: document.getElementById('beardStyleSelect'),
+      photoInput: document.getElementById('photoInput'),
+      clearPhotoBtn: document.getElementById('clearPhotoBtn'),
+      toggleModeQuick: document.getElementById('toggleModeQuick'),
+      svgAvatarFrame: document.getElementById('svgAvatarFrame'),
+      photoAvatarFrame: document.getElementById('photoAvatarFrame'),
+      uploadedPhotoPreview: document.getElementById('uploadedPhotoPreview'),
+      photoTalkOverlay: document.getElementById('photoTalkOverlay'),
+      characterWrapper: document.getElementById('characterWrapper'),
+      voiceWaves: document.getElementById('voiceWaves'),
+      ring1: document.getElementById('ring1'),
+      ring2: document.getElementById('ring2'),
+      statusDot: document.getElementById('statusDot'),
+      statusText: document.getElementById('statusText'),
+      gradStop1: document.getElementById('gradStop1'),
+      eyeSparkLeft: document.getElementById('eyeSparkLeft'),
+      eyeSparkRight: document.getElementById('eyeSparkRight'),
+      browLeft: document.getElementById('browLeft'),
+      browRight: document.getElementById('browRight'),
+      mouthIdle: document.getElementById('mouthIdle'),
+      mouthTalk: document.getElementById('mouthTalk'),
+      chatMessages: document.getElementById('chatMessages'),
+      chatForm: document.getElementById('chatForm'),
+      chatInput: document.getElementById('chatInput'),
+      sendBtn: document.getElementById('sendBtn'),
+      clearChatBtn: document.getElementById('clearChatBtn'),
+      errorBanner: document.getElementById('errorBanner'),
+      savePresetBtn: document.getElementById('savePresetBtn'),
+      loadPresetBtn: document.getElementById('loadPresetBtn'),
+      savePresetBtnMobile: document.getElementById('savePresetBtnMobile'),
+      loadPresetBtnMobile: document.getElementById('loadPresetBtnMobile'),
+    };
+
+    function showToast(msg) {
+      el.toastBox.textContent = msg;
+      el.toastBox.classList.remove('opacity-0');
+      setTimeout(() => el.toastBox.classList.add('opacity-0'), 2200);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function applyColor(hex) {
+      state.color = hex;
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-soft', hexToRgba(hex, 0.22));
+      document.documentElement.style.setProperty('--accent-glow', hexToRgba(hex, 0.55));
+      el.gradStop1.setAttribute('stop-color', hex);
+      document.getElementById('outfitCollarBasic').setAttribute('stroke', hex);
+      document.getElementById('jacketStripe').setAttribute('stroke', hex);
+      el.eyeSparkLeft.setAttribute('fill', hex);
+      el.eyeSparkRight.setAttribute('fill', hex);
+
+      document.querySelectorAll('.color-btn').forEach((btn) => {
+        if (btn.dataset.color.toLowerCase() === hex.toLowerCase()) {
+          btn.classList.add('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-zinc-900');
+          btn.classList.remove('opacity-75');
+        } else {
+          btn.classList.remove('ring-2', 'ring-white', 'ring-offset-2', 'ring-offset-zinc-900');
+          btn.classList.add('opacity-75');
+        }
+      });
+    }
+
+    function applyMood(mood) {
+      state.mood = mood;
+      const brows = {
+        feliz: ['M77 80 Q87 74 97 80', 'M123 80 Q133 74 143 80'],
+        serio: ['M77 84 Q88 86 98 81', 'M122 81 Q132 86 143 84'],
+        emocionado: ['M76 77 Q87 70 98 78', 'M122 78 Q133 70 144 77'],
+        pensativo: ['M77 83 Q88 80 98 83', 'M122 78 Q132 73 143 80'],
+      };
+      const mouths = {
+        feliz: 'M94 124 Q110 138 126 124',
+        serio: 'M98 127 Q110 125 122 127',
+        emocionado: 'M92 122 Q110 142 128 122',
+        pensativo: 'M99 128 Q109 124 119 129',
+      };
+      el.browLeft.setAttribute('d', brows[mood][0]);
+      el.browRight.setAttribute('d', brows[mood][1]);
+      el.mouthIdle.setAttribute('d', mouths[mood]);
+
+      document.querySelectorAll('.mood-btn').forEach((btn) => {
+        btn.className = btn.dataset.mood === mood
+          ? 'mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/15 text-white border border-white/25 transition'
+          : 'mood-btn px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-zinc-400 border border-transparent hover:bg-white/10 transition';
+      });
+    }
+
+    function applyStageBg() {
+      const bgs = ['stage-neon', 'stage-urban', 'stage-desert', 'stage-smoke', 'stage-retro'];
+      el.stageSection.classList.remove(...bgs);
+      el.stageSection.classList.add(state.stageBg);
+      el.recBadge.classList.toggle('hidden', state.stageBg !== 'stage-retro');
+    }
+
+    function applyOutfit() {
+      const torso = document.getElementById('outfitTorso');
+      const collarBasic = document.getElementById('outfitCollarBasic');
+      const hoodie = document.getElementById('outfitHoodieDetail');
+      const hoodBack = document.getElementById('outfitHoodBack');
+      const shirt = document.getElementById('outfitShirtDetail');
+      const jacket = document.getElementById('outfitJacketDetail');
+
+      torso.setAttribute('fill', state.outfitColor);
+      hoodBack.setAttribute('fill', state.outfitColor);
+
+      collarBasic.classList.toggle('hidden', state.outfitStyle !== 'tee');
+      hoodie.classList.toggle('hidden', state.outfitStyle !== 'hoodie');
+      hoodBack.classList.toggle('hidden', state.outfitStyle !== 'hoodie');
+      shirt.classList.toggle('hidden', state.outfitStyle !== 'shirt');
+      jacket.classList.toggle('hidden', state.outfitStyle !== 'jacket');
+    }
+
+    function applyAccessories() {
+      document.getElementById('capFlat').classList.toggle('hidden', state.capStyle !== 'flat');
+      document.getElementById('capTrucker').classList.toggle('hidden', state.capStyle !== 'trucker');
+      document.getElementById('capBackward').classList.toggle('hidden', state.capStyle !== 'backward');
+
+      const capFill = state.capCamo ? 'url(#camoPattern)' : state.capColor;
+      document.getElementById('capFlatDome').setAttribute('fill', capFill);
+      document.getElementById('capTruckerDome').setAttribute('fill', capFill);
+      document.getElementById('capBackDome').setAttribute('fill', capFill);
+      document.getElementById('capTruckerPanel').setAttribute('fill', capFill);
+
+      el.capCamoBtn.className = state.capCamo
+        ? 'flex-1 px-2 py-1.5 rounded-lg accent-bg text-zinc-950 text-[11px] font-bold transition'
+        : 'flex-1 px-2 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-medium transition';
+
+      const showEmblem = state.capStyle === 'flat' || state.capStyle === 'trucker';
+      document.getElementById('capEmblemStar').classList.toggle('hidden', !showEmblem || state.capEmblem !== 'star');
+      document.getElementById('capEmblemCrown').classList.toggle('hidden', !showEmblem || state.capEmblem !== 'crown');
+      document.getElementById('capEmblemBadge').classList.toggle('hidden', !showEmblem || state.capEmblem !== 'badge');
+
+      document.getElementById('chainCuban').classList.toggle('hidden', state.chainStyle !== 'cuban');
+      document.getElementById('chainPendant').classList.toggle('hidden', state.chainStyle !== 'pendant');
+      document.getElementById('chainRosary').classList.toggle('hidden', state.chainStyle !== 'rosary');
+
+      document.getElementById('pendantCross').classList.toggle('hidden', state.pendantType !== 'cross');
+      document.getElementById('pendantBolt').classList.toggle('hidden', state.pendantType !== 'bolt');
+      document.getElementById('pendantStar').classList.toggle('hidden', state.pendantType !== 'star');
+      document.getElementById('pendantTag').classList.toggle('hidden', state.pendantType !== 'tag');
+
+      const metalUrl = state.chainMetal === 'silver' ? 'url(#silverGrad)' : 'url(#goldGrad)';
+      document.querySelectorAll('.chain-metal').forEach((node) => node.setAttribute('stroke', metalUrl));
+      document.querySelectorAll('.chain-metal-fill').forEach((node) => node.setAttribute('fill', metalUrl));
+
+      document.getElementById('glassesSquare').classList.toggle('hidden', state.glassesStyle !== 'square');
+      document.getElementById('glassesAviator').classList.toggle('hidden', state.glassesStyle !== 'aviator');
+      document.getElementById('glassesTactical').classList.toggle('hidden', state.glassesStyle !== 'tactical');
+      document.getElementById('glassesThin').classList.toggle('hidden', state.glassesStyle !== 'thin');
+
+      document.getElementById('earringStudOne').classList.toggle('hidden', state.earringStyle !== 'stud-one');
+      document.getElementById('earringStudBoth').classList.toggle('hidden', state.earringStyle !== 'stud-both');
+      document.getElementById('earringHoop').classList.toggle('hidden', state.earringStyle !== 'hoop');
+
+      document.getElementById('beardFull').classList.toggle('hidden', state.beardStyle !== 'full');
+      document.getElementById('beardGoatee').classList.toggle('hidden', state.beardStyle !== 'goatee');
+      document.getElementById('beardMustache').classList.toggle('hidden', state.beardStyle !== 'mustache');
+    }
+
+    function applyFrameAndFilter() {
+      const frameClasses = ['frame-glow', 'frame-neon', 'frame-retro', 'frame-minimal'];
+      el.svgAvatarFrame.classList.remove(...frameClasses);
+      el.photoAvatarFrame.classList.remove(...frameClasses);
+      el.svgAvatarFrame.classList.add(state.frame);
+      el.photoAvatarFrame.classList.add(state.frame);
+
+      el.uploadedPhotoPreview.classList.remove('filter-none', 'filter-vibrant', 'filter-anime', 'filter-bw');
+      el.uploadedPhotoPreview.classList.add(state.filter);
+    }
+
+    function updateAvatarDisplay() {
+      if (state.usePhoto && state.photoDataUrl) {
+        el.svgAvatarFrame.classList.add('hidden');
+        el.photoAvatarFrame.classList.remove('hidden');
+        el.toggleModeQuick.textContent = 'Usar avatar';
+      } else {
+        el.photoAvatarFrame.classList.add('hidden');
+        el.svgAvatarFrame.classList.remove('hidden');
+        el.toggleModeQuick.textContent = state.photoDataUrl ? 'Usar foto' : 'Modo avatar';
+      }
+    }
+
+    function syncInputsFromState() {
+      el.charNameInput.value = state.name;
+      el.charTaglineInput.value = state.tagline;
+      el.charPersonaInput.value = state.persona;
+      el.outfitStyleSelect.value = state.outfitStyle;
+      el.outfitColorInput.value = state.outfitColor;
+      el.stageBgSelect.value = state.stageBg;
+      el.frameStyleSelect.value = state.frame;
+      el.photoFilterSelect.value = state.filter;
+      el.capStyleSelect.value = state.capStyle;
+      el.capEmblemSelect.value = state.capEmblem;
+      el.capColorInput.value = state.capColor;
+      el.chainStyleSelect.value = state.chainStyle;
+      el.pendantTypeSelect.value = state.pendantType;
+      el.chainMetalSelect.value = state.chainMetal;
+      el.glassesStyleSelect.value = state.glassesStyle;
+      el.earringStyleSelect.value = state.earringStyle;
+      el.beardStyleSelect.value = state.beardStyle;
+
+      el.displayCharName.textContent = state.name || 'Personaje';
+      el.displayCharTagline.textContent = state.tagline || '';
+      el.startChatName.textContent = state.name || 'tu personaje';
+      el.chatHeaderName.textContent = state.name || 'Personaje';
+    }
+
+    function renderAll() {
+      syncInputsFromState();
+      applyColor(state.color);
+      applyMood(state.mood);
+      applyStageBg();
+      applyOutfit();
+      applyAccessories();
+      applyFrameAndFilter();
+      updateAvatarDisplay();
+    }
+
+    function setTalking(talking, customStatus = null) {
+      state.isTalking = talking;
+      if (talking) {
+        el.characterWrapper.classList.remove('character-idle');
+        el.characterWrapper.classList.add('character-talking');
+        el.voiceWaves.classList.add('speaking');
+        el.ring1.classList.remove('hidden');
+        el.ring2.classList.remove('hidden');
+        el.mouthIdle.classList.add('hidden');
+        el.mouthTalk.classList.remove('hidden');
+        el.mouthTalk.classList.add('mouth-talking');
+        el.photoTalkOverlay.classList.remove('hidden');
+        el.statusDot.className = 'w-2.5 h-2.5 rounded-full accent-bg animate-ping';
+        el.statusText.textContent = customStatus || `${state.name} está hablando...`;
+      } else {
+        el.characterWrapper.classList.add('character-idle');
+        el.characterWrapper.classList.remove('character-talking');
+        el.voiceWaves.classList.remove('speaking');
+        el.ring1.classList.add('hidden');
+        el.ring2.classList.add('hidden');
+        el.mouthTalk.classList.add('hidden');
+        el.mouthTalk.classList.remove('mouth-talking');
+        el.mouthIdle.classList.remove('hidden');
+        el.photoTalkOverlay.classList.add('hidden');
+        el.statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        el.statusText.textContent = 'En espera';
+      }
+    }
+
+    function switchView(mode) {
+      state.mode = mode;
+      if (mode === 'editor') {
+        el.editorPanel.classList.remove('hidden');
+        el.chatPanel.classList.add('hidden');
+        el.tabEditorBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all accent-bg text-zinc-950 shadow';
+        el.tabChatBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white';
+      } else {
+        el.editorPanel.classList.add('hidden');
+        el.chatPanel.classList.remove('hidden');
+        el.tabChatBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all accent-bg text-zinc-950 shadow';
+        el.tabEditorBtn.className = 'px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-zinc-400 hover:text-white';
+        if (state.history.length === 0) {
+          addMessage('model', state.greeting || `¡Qué onda! Soy ${state.name}. ¿De qué quieres hablar?`);
+        }
+        el.chatInput.focus();
+      }
+    }
+
+    function addMessage(role, text) {
+      state.history.push({ role, text });
+      const row = document.createElement('div');
+      row.className = role === 'user' ? 'flex justify-end' : 'flex justify-start items-end gap-2';
+
+      const bubble = document.createElement('div');
+      bubble.className = role === 'user'
+        ? 'max-w-[82%] px-4 py-2.5 rounded-2xl rounded-br-sm accent-bg text-zinc-950 font-medium text-sm leading-relaxed shadow'
+        : 'max-w-[82%] px-4 py-2.5 rounded-2xl rounded-bl-sm bg-zinc-800/90 border border-white/10 text-zinc-100 text-sm leading-relaxed';
+      bubble.textContent = text;
+
+      if (role === 'model') {
+        const badge = document.createElement('div');
+        badge.className = 'w-7 h-7 rounded-full accent-bg text-zinc-950 text-xs font-extrabold flex items-center justify-center shrink-0';
+        badge.textContent = (state.name || 'P').charAt(0).toUpperCase();
+        row.appendChild(badge);
+      }
+      row.appendChild(bubble);
+      el.chatMessages.appendChild(row);
+      el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+    }
+
+    // Llamada al proxy serverless en Vercel (/api/chat)
+    async function callChatProxy() {
+      const systemText = `Tu nombre es ${state.name}. Rol: ${state.tagline}. Personalidad e instrucciones:\n${state.persona}\n\nReglas adicionales: Mantente siempre dentro del personaje, responde en español y sé natural, expresivo y apto para todo público.`;
+
+      const contents = state.history.slice(-10).map((m) => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: m.text }],
+      }));
+
+      const delays = [900, 1800];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: systemText,
+              contents,
+            }),
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data?.error || `HTTP ${response.status}`);
+          }
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Respuesta vacía');
+          return text;
+        } catch (err) {
+          if (attempt === delays.length) throw err;
+          await new Promise((r) => setTimeout(r, delays[attempt]));
+        }
+      }
+    }
+
+    function saveToLocalStorage() {
+      try {
+        const copy = { ...state };
+        delete copy.history;
+        delete copy.isTalking;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
+        showToast('💾 Personaje guardado en este navegador');
+      } catch {
+        showToast('⚠️ No se pudo guardar (foto demasiado grande)');
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return showToast('ℹ️ No hay ningún personaje guardado aún');
+        const parsed = JSON.parse(raw);
+        Object.assign(state, parsed);
+        if (state.photoDataUrl) {
+          el.uploadedPhotoPreview.src = state.photoDataUrl;
+          el.clearPhotoBtn.classList.remove('hidden');
+        }
+        renderAll();
+        showToast('📂 Personaje cargado correctamente');
+      } catch {
+        showToast('⚠️ Error al cargar personaje guardado');
+      }
+    }
+
+    el.tabEditorBtn.addEventListener('click', () => switchView('editor'));
+    el.tabChatBtn.addEventListener('click', () => switchView('chat'));
+    el.startChatBtn.addEventListener('click', () => switchView('chat'));
+
+    document.querySelectorAll('.subtab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.subtab;
+        document.querySelectorAll('.subtab-btn').forEach((b) => {
+          b.className = b.dataset.subtab === target
+            ? 'subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold accent-bg text-zinc-950 transition whitespace-nowrap'
+            : 'subtab-btn flex-1 px-3 py-2 rounded-xl text-xs font-semibold text-zinc-400 hover:text-white transition whitespace-nowrap';
+        });
+        document.querySelectorAll('.subtab-panel').forEach((p) => {
+          p.classList.toggle('hidden', p.id !== `subtab-${target}`);
+        });
+      });
+    });
+
+    el.charNameInput.addEventListener('input', (e) => { state.name = e.target.value; syncInputsFromState(); });
+    el.charTaglineInput.addEventListener('input', (e) => { state.tagline = e.target.value; syncInputsFromState(); });
+    el.charPersonaInput.addEventListener('input', (e) => { state.persona = e.target.value; });
+    el.outfitStyleSelect.addEventListener('change', (e) => { state.outfitStyle = e.target.value; applyOutfit(); });
+    el.outfitColorInput.addEventListener('input', (e) => { state.outfitColor = e.target.value; applyOutfit(); });
+    document.querySelectorAll('.outfit-color-quick').forEach((btn) => {
+      btn.addEventListener('click', () => { state.outfitColor = btn.dataset.outfitcolor; el.outfitColorInput.value = state.outfitColor; applyOutfit(); });
+    });
+    el.stageBgSelect.addEventListener('change', (e) => { state.stageBg = e.target.value; applyStageBg(); });
+    el.frameStyleSelect.addEventListener('change', (e) => { state.frame = e.target.value; applyFrameAndFilter(); });
+    el.photoFilterSelect.addEventListener('change', (e) => { state.filter = e.target.value; applyFrameAndFilter(); });
+
+    el.capStyleSelect.addEventListener('change', (e) => { state.capStyle = e.target.value; applyAccessories(); });
+    el.capEmblemSelect.addEventListener('change', (e) => { state.capEmblem = e.target.value; applyAccessories(); });
+    el.capColorInput.addEventListener('input', (e) => { state.capCamo = false; state.capColor = e.target.value; applyAccessories(); });
+    el.capCamoBtn.addEventListener('click', () => { state.capCamo = !state.capCamo; applyAccessories(); });
+
+    el.chainStyleSelect.addEventListener('change', (e) => { state.chainStyle = e.target.value; applyAccessories(); });
+    el.pendantTypeSelect.addEventListener('change', (e) => { state.pendantType = e.target.value; applyAccessories(); });
+    el.chainMetalSelect.addEventListener('change', (e) => { state.chainMetal = e.target.value; applyAccessories(); });
+    el.glassesStyleSelect.addEventListener('change', (e) => { state.glassesStyle = e.target.value; applyAccessories(); });
+    el.earringStyleSelect.addEventListener('change', (e) => { state.earringStyle = e.target.value; applyAccessories(); });
+    el.beardStyleSelect.addEventListener('change', (e) => { state.beardStyle = e.target.value; applyAccessories(); });
+
+    el.photoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        state.photoDataUrl = ev.target.result;
+        state.usePhoto = true;
+        el.uploadedPhotoPreview.src = state.photoDataUrl;
+        el.clearPhotoBtn.classList.remove('hidden');
+        updateAvatarDisplay();
+        showToast('📷 Foto cargada');
+      };
+      reader.readAsDataURL(file);
+    });
+
+    el.clearPhotoBtn.addEventListener('click', () => {
+      state.photoDataUrl = '';
+      state.usePhoto = false;
+      el.photoInput.value = '';
+      el.uploadedPhotoPreview.src = '';
+      el.clearPhotoBtn.classList.add('hidden');
+      updateAvatarDisplay();
+    });
+
+    el.toggleModeQuick.addEventListener('click', () => {
+      if (!state.photoDataUrl) {
+        switchView('editor');
+        document.querySelector('[data-subtab="foto"]').click();
+        return;
+      }
+      state.usePhoto = !state.usePhoto;
+      updateAvatarDisplay();
+    });
+
+    document.querySelectorAll('.color-btn').forEach((btn) => btn.addEventListener('click', () => applyColor(btn.dataset.color)));
+    document.querySelectorAll('.mood-btn').forEach((btn) => btn.addEventListener('click', () => applyMood(btn.dataset.mood)));
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = PRESETS[btn.dataset.preset];
+        if (!p) return;
+        Object.assign(state, structuredClone(p));
+        renderAll();
+        state.history = [];
+        el.chatMessages.innerHTML = '';
+        addMessage('model', p.greeting);
+        showToast(`✨ Plantilla "${p.name}" aplicada`);
+      });
+    });
+
+    el.savePresetBtn.addEventListener('click', saveToLocalStorage);
+    el.loadPresetBtn.addEventListener('click', loadFromLocalStorage);
+    el.savePresetBtnMobile.addEventListener('click', saveToLocalStorage);
+    el.loadPresetBtnMobile.addEventListener('click', loadFromLocalStorage);
+
+    el.clearChatBtn.addEventListener('click', () => {
+      state.history = [];
+      el.chatMessages.innerHTML = '';
+      addMessage('model', `¡Listo! Empezamos de nuevo. Soy ${state.name}, ¿qué me cuentas?`);
+    });
+
+    el.chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = el.chatInput.value.trim();
+      if (!text || state.isTalking) return;
+
+      el.errorBanner.classList.add('hidden');
+      el.chatInput.value = '';
+      addMessage('user', text);
+
+      el.sendBtn.disabled = true;
+      setTalking(true, `${state.name} está pensando...`);
+
+      try {
+        const reply = await callChatProxy();
+        addMessage('model', reply);
+        const speakDuration = Math.min(Math.max(reply.length * 22, 1600), 4200);
+        setTalking(true, `${state.name} está hablando...`);
+        setTimeout(() => {
+          setTalking(false);
+          el.sendBtn.disabled = false;
+        }, speakDuration);
+      } catch (err) {
+        setTalking(false);
+        el.sendBtn.disabled = false;
+        el.errorBanner.textContent = err?.message || 'No se pudo conectar con el servidor. Inténtalo de nuevo.';
+        el.errorBanner.classList.remove('hidden');
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
